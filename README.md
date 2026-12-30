@@ -1,14 +1,29 @@
+<div align="center">
+
 # RepoSafe
 
-RepoSafe is a free, read-only safety checker you run **before** you clone, install, or open an unfamiliar repository. It is meant for recruiter take-home tests, trending GitHub projects, AI-generated repos, agent skill folders, and MCP server configs.
+**Scan an unfamiliar repo before you clone, install, or open it.**
 
-It prints a plain verdict: **SAFE**, **REVIEW**, or **DO NOT RUN**, with reasons and `file:line` evidence.
+[![CI](https://github.com/HumeraShykh/reposafe/actions/workflows/ci.yml/badge.svg)](https://github.com/HumeraShykh/reposafe/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Zero dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
 
-RepoSafe never executes, imports, builds, or installs code from the target.
+A free, read-only checker for take-home tests, GitHub projects, agent skills, and MCP configs.
 
-## Why this exists
+</div>
 
-Developers are being asked to run code they did not write. Recent public incidents show how that goes wrong:
+RepoSafe prints a plain verdict: **SAFE**, **REVIEW**, or **DO NOT RUN**, with reasons and `file:line` evidence.
+
+It never executes, imports, builds, or installs code from the target.
+
+---
+
+## Why RepoSafe
+
+Developers are often asked to run code they did not write. A recruiter sends a take-home test. A trending repo looks useful. An agent skill asks to be installed. The first command can be the one that steals tokens, cookies, or wallet files.
+
+These public incidents show the pattern:
 
 - A fake recruiter coding test was the entry point for the November 2026 1Password breach. [1Password says a fake recruiter's coding test opened the door to its November breach](https://hol.org/blog/1password-fake-recruiter-breach)
 - The FBI warned that TraderTraitor operators used a fake firm, CITA Lab, and "code review tests" to infect crypto developers. [Hackers Use Fake LinkedIn Job Offers to Infect Crypto Developers and Steal Company Funds](https://gbhackers.com/fake-linkedin-job-offers-2/)
@@ -19,43 +34,83 @@ Developers are being asked to run code they did not write. Recent public inciden
 - macOS ClickFix campaigns trick people into pasting commands that install infostealers. [The state of macOS security: Moonlock's 2026 threat report](https://moonlock.com/2026-threat-report)
 - Coding agents can write files that a developer later runs, even when the agent itself was confined. [Written Under Policy, Executed Later: Tool-Written Files and What It Takes to Stop Them](https://arxiv.org/abs/2612.30297)
 
-## 30-second quickstart
+RepoSafe is the pause before that first command.
 
-RepoSafe needs Python 3.10 or newer. The scanner itself uses only the Python standard library. Git is optional and is used only when you scan a remote URL.
+---
+
+## Quick start
+
+You need Python 3.10 or newer. Git is optional, and is used only when you scan a URL. The scanner itself uses only the Python standard library.
+
+**1. Install**
 
 ```bash
-pipx install .
-# or: pip install .
+pipx install git+https://github.com/HumeraShykh/reposafe
+```
 
+**2. Scan a folder you already downloaded**
+
+```bash
 reposafe scan ./some-unfamiliar-repo
-reposafe scan https://github.com/example/project.git
-reposafe scan ./some-skill-folder --skills
 ```
 
-Useful flags:
+**3. Scan a Git URL**
 
 ```bash
-reposafe scan ./repo --format text|md|html|json
-reposafe scan ./repo --out report.html --format html
-reposafe scan ./repo --fail-on review
-reposafe scan ./repo --fail-on block
+reposafe scan https://github.com/example/project.git
 ```
 
-For a URL, RepoSafe does a shallow clone into a temporary directory with Git hooks disabled:
+For a URL, RepoSafe does a shallow clone into a temporary directory with Git hooks disabled, then deletes the clone:
 
 ```bash
 git -c core.hooksPath=/dev/null clone --depth 1 -- <url> <tempdir>
 ```
 
-The temporary clone is deleted after the scan.
+<details>
+<summary>More install and scan options</summary>
+
+From a local clone:
+
+```bash
+pipx install .
+# or
+pip install .
+```
+
+Useful flags:
+
+```bash
+reposafe scan ./repo --format text
+reposafe scan ./repo --format md
+reposafe scan ./repo --format html --out report.html
+reposafe scan ./repo --format json
+reposafe scan ./skill-folder --skills
+reposafe scan ./repo --fail-on review
+reposafe scan ./repo --fail-on block
+reposafe --version
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--format text\|md\|html\|json` | Choose the report format. Default is `text`. |
+| `--out FILE` | Write the report to a file instead of the terminal. |
+| `--skills` | Also scan agent skill folders and MCP config files. |
+| `--fail-on review` | Exit with status 2 on REVIEW or DO NOT RUN. |
+| `--fail-on block` | Exit with status 2 only on DO NOT RUN. |
+
+Without `--fail-on`, a finished scan exits 0 even when the verdict is REVIEW or DO NOT RUN. Read the verdict. Do not treat a zero exit code as a clean bill of health.
+
+</details>
+
+---
 
 ## Example output
 
-These reports are real output from the harmless folders in `examples/`.
+These blocks are real output from the harmless folders in [`examples/`](examples/).
 
-### Clean project: SAFE
+**Clean project**
 
-```
+```text
 RepoSafe 0.1.0
 Target: examples/clean
 Files scanned: 4  skipped: 0
@@ -66,9 +121,9 @@ VERDICT: SAFE
 No high or critical issues were found by these static checks.
 ```
 
-### Fake take-home test: DO NOT RUN
+**Fake take-home test**
 
-```
+```text
 RepoSafe 0.1.0
 Target: examples/fake-take-home
 Files scanned: 14  skipped: 0
@@ -82,9 +137,9 @@ Top reasons:
   3. Download piped to a shell (Dockerfile:3)
 ```
 
-### Malicious-looking skill folder: DO NOT RUN
+**Malicious-looking skill folder** (`--skills`)
 
-```
+```text
 RepoSafe 0.1.0
 Target: examples/malicious-skill
 Files scanned: 3  skipped: 0
@@ -100,71 +155,173 @@ Top reasons:
 
 The example folders are inert demos. They use `example.invalid` and comments, not working malware.
 
+---
+
 ## Verdicts
 
-| Verdict | Rule |
-| --- | --- |
-| DO NOT RUN | Any critical finding |
-| REVIEW | Any high finding, or three or more medium findings |
-| SAFE | Everything else |
+| Verdict | When RepoSafe returns it | What you should do |
+| --- | --- | --- |
+| ✅ **SAFE** | No critical findings, no high findings, and fewer than three medium findings | Still read anything that looks unusual. SAFE is not a guarantee. |
+| ⚠️ **REVIEW** | Any high finding, or three or more medium findings | Stop and read the cited files before you install or open the project. |
+| ⛔ **DO NOT RUN** | Any critical finding | Do not clone, install, build, or execute this tree on a machine with real credentials. |
 
-## Rules
+---
 
-RepoSafe 0.1 ships 28 static rules.
+## What it checks
+
+RepoSafe 0.1 ships 28 static rules. Each finding includes a rule id, severity, file location, explanation, and fix advice.
+
+<details>
+<summary>Full rule table, grouped by category</summary>
+
+### Git hooks and editor auto-run
 
 | ID | Severity | What it looks for |
 | --- | --- | --- |
 | RS001 | high | Committed Git hooks |
 | RS002 | critical | `core.hooksPath` overrides |
-| RS003 | high | npm `preinstall` / `install` / `postinstall` / `prepare` scripts |
+| RS021 | high | VS Code `tasks.json` with `runOn: folderOpen` |
+
+### Install and build hooks
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
+| RS003 | high | npm `preinstall`, `install`, `postinstall`, or `prepare` scripts |
 | RS004 | critical | Suspicious commands in npm scripts |
 | RS005 | high | Python `setup.py` or build hooks that use the network or exec |
+| RS025 | critical | Dockerfile `curl \| sh` |
+
+### Download, eval, and obfuscation
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
 | RS006 | critical | `curl` or `wget` piped to a shell |
 | RS007 | critical | `eval` or `exec` of downloaded content |
 | RS008 | high | Base64 or hex blobs that decode to commands |
 | RS009 | medium | Long high-entropy strings in unexpected source files |
 | RS010 | high | Hidden Unicode: bidi controls, zero-width characters, tag characters |
+
+### Credentials and stealers
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
 | RS011 | high | Reads of `~/.ssh`, `~/.aws`, `~/.config/gh`, `.npmrc`, `.env` |
 | RS012 | medium | References to `GITHUB_TOKEN` or `NPM_TOKEN` |
 | RS013 | critical | macOS Keychain access |
 | RS014 | critical | Browser profile or cookie store paths |
 | RS015 | critical | Cryptocurrency wallet paths |
+
+### Persistence and fake prompts
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
 | RS016 | high | Writes to LaunchAgents, LaunchDaemons, login items, crontab, or shell rc files |
 | RS017 | critical | `osascript` password prompts or ClickFix-style dialogs |
 | RS018 | high | Committed Mach-O, ELF, PE, `.app`, `.dmg`, or `.pkg` files |
+
+### Dependencies
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
 | RS019 | medium | `package.json` dependencies from git URLs or tarballs |
 | RS020 | medium | Typosquat-looking package names |
-| RS021 | high | VS Code `tasks.json` with `runOn: folderOpen` |
+
+### CI workflows
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
 | RS022 | medium | GitHub Actions not pinned to a full commit SHA |
 | RS023 | high | `pull_request_target` checking out pull request code |
 | RS024 | high | Workflows that echo secrets |
-| RS025 | critical | Dockerfile `curl \| sh` |
-| RS026 | high | Agent skills that ask to install packages or fetch remote code (`--skills`) |
-| RS027 | critical | Agent skills or MCP text that read credentials or hide actions (`--skills`) |
-| RS028 | high | MCP configs that launch suspicious commands (`--skills`) |
 
-## What RepoSafe does not do
+### Agent skills and MCP configs
+
+These three rules run only with `--skills`.
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
+| RS026 | high | Agent skills that ask to install packages or fetch remote code |
+| RS027 | critical | Agent skills or MCP text that read credentials or hide actions |
+| RS028 | high | MCP configs that launch suspicious commands |
+
+</details>
+
+---
+
+## Scan AI agent skills and MCP configs
+
+Skill folders and MCP configs are instructions for an assistant. A hostile skill can tell the agent to install packages, fetch remote code, read credentials, or hide those steps from you.
+
+Pass `--skills` when the target is a skill folder or contains MCP JSON:
+
+```bash
+reposafe scan ./some-skill-folder --skills
+```
+
+With `--skills`, RepoSafe also looks for:
+
+- `SKILL.md` and other skill markdown that asks the agent to install packages or fetch remote code
+- Skill or MCP text that reads credentials or tells the agent to hide actions from the user
+- MCP config files such as `mcp.json` or `claude_desktop_config.json` that launch a suspicious command
+- Hidden Unicode in those skill and tool descriptions
+
+Without `--skills`, rules RS026, RS027, and RS028 stay off. Other rules, such as `curl | sh` or hidden Unicode, still run.
+
+---
+
+## FAQ
+
+<details>
+<summary>Is RepoSafe antivirus?</summary>
+
+No. It is a static heuristic checker. It looks for known risky patterns in files. It does not watch processes, quarantine files, or prove that a repository is safe.
+
+</details>
+
+<details>
+<summary>Does it run the code it scans?</summary>
+
+No. RepoSafe reads files as text or bytes and applies pattern checks. It never executes, imports, builds, or installs code from the target. The only process it may start is `git clone` for a remote URL, with hooks disabled.
+
+</details>
+
+<details>
+<summary>Can it report false positives?</summary>
+
+Yes. Entropy checks, token mentions, and typosquat-looking names can flag unusual but legitimate files. Read the cited `file:line` evidence before you decide.
+
+</details>
+
+<details>
+<summary>Can it miss malware?</summary>
+
+Yes. A payload that does not match these rules will not be reported. Use RepoSafe as a first look, then keep isolation and least privilege.
+
+</details>
+
+<details>
+<summary>Does a URL scan need the network?</summary>
+
+Yes. Scanning a local folder needs no network. Scanning a URL needs Git and a network connection so RepoSafe can make a shallow clone. After the clone, the scan itself is local and read-only.
+
+</details>
+
+---
+
+## What it does not do
 
 - It is not antivirus and it is not a sandbox.
-- It uses static heuristics. False positives and false negatives are possible.
 - It does not prove that a repository is safe to run.
 - It does not inspect dependency source from the network, except for the optional shallow clone of the target URL.
 - It skips `node_modules` and most of `.git`, except hooks and config.
-- It skips very large files and does not follow symlinks that leave the target.
-- `--skills` is opt-in. Without it, skill-specific rules RS026 to RS028 are not applied.
+- It skips files larger than 1 MiB and does not follow symlinks that leave the target.
+- It stops after a file-count cap on huge trees.
+- YAML workflows are parsed with regular expressions, not a full YAML engine.
+- `--skills` is opt-in.
 
 A SAFE verdict means these checks did not find high or critical issues. You still need judgment, isolation, and least privilege.
 
-## Safety promise
-
-RepoSafe never executes, imports, builds, or installs code from the target. It reads files as text or bytes, applies pattern checks, and writes a report. The only process it may start is `git clone` for a remote URL, with hooks disabled.
-
-## Limits
-
-- Files larger than 1 MiB are not fully scanned.
-- YAML workflows are parsed with regular expressions, not a full YAML engine.
-- Entropy and typosquat checks can flag unusual but legitimate names or fixtures.
-- Scanning a huge monorepo stops after a file-count cap.
+---
 
 ## Roadmap
 
@@ -174,7 +331,11 @@ RepoSafe never executes, imports, builds, or installs code from the target. It r
 - Signed rule packs
 - More package ecosystems beyond npm and Python packaging files
 
-## Development
+---
+
+## Contributing
+
+Contributions are welcome. Keep the scanner read-only, keep runtime dependencies to the Python standard library, and add a unit test for every new rule.
 
 ```bash
 python3 -m pip install .
@@ -183,6 +344,14 @@ python3 -m unittest discover -s tests -v
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
+---
+
 ## License
 
-MIT. Copyright Humera Shaikh.
+MIT. See [LICENSE](LICENSE). Copyright Humera Shaikh.
+
+<div align="center">
+
+Built by [Humera Shaikh](https://github.com/HumeraShykh)
+
+</div>
