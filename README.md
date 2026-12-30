@@ -104,6 +104,64 @@ Without `--fail-on`, a finished scan exits 0 even when the verdict is REVIEW or 
 
 ---
 
+## How it works
+
+```mermaid
+flowchart TD
+  local["Local folder"]
+  url["GitHub URL"]
+  clone["Safe shallow clone, hooks disabled"]
+  walk["File walk with limits"]
+  rules["28 static rules"]
+  install["Install scripts and hooks"]
+  creds["Credential and keychain access"]
+  persist["Persistence on macOS"]
+  obfusc["Obfuscation and hidden Unicode"]
+  supply["CI and supply chain"]
+  skills["Skills and MCP rules with --skills"]
+  score["Scoring"]
+  safe["SAFE"]
+  review["REVIEW"]
+  block["DO NOT RUN"]
+  report["Report: text, md, html, json"]
+
+  local --> walk
+  url --> clone
+  clone --> walk
+  walk --> rules
+  rules --> install
+  rules --> creds
+  rules --> persist
+  rules --> obfusc
+  rules --> supply
+  rules --> skills
+  install --> score
+  creds --> score
+  persist --> score
+  obfusc --> score
+  supply --> score
+  skills --> score
+  score --> safe
+  score --> review
+  score --> block
+  safe --> report
+  review --> report
+  block --> report
+
+  classDef safeNode fill:#1f7a4d,stroke:#145c38,color:#ffffff
+  classDef reviewNode fill:#9a6700,stroke:#7a5200,color:#ffffff
+  classDef blockNode fill:#b42318,stroke:#8a1b12,color:#ffffff
+  class safe safeNode
+  class review reviewNode
+  class block blockNode
+```
+
+RepoSafe never executes, imports, builds or installs code from the target.
+
+The file walk skips `node_modules`, skips files larger than 1 MiB, and does not follow symlinks that leave the target. Skills and MCP rules run only when you pass `--skills`.
+
+---
+
 ## Example output
 
 These blocks are real output from the harmless folders in [`examples/`](examples/).
