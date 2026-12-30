@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.10", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: python -m pip install .
+      - name: Test
+        run: python -m unittest discover -s tests -v
+      - name: Example verdicts
+        run: |
+          reposafe scan examples/clean --fail-on review
+          set +e
+          reposafe scan examples/fake-take-home --fail-on block >/tmp/fake.txt
+          fake_status=$?
+          reposafe scan examples/malicious-skill --skills --fail-on block >/tmp/skill.txt
+          skill_status=$?
+          set -e
+          test "$fake_status" -eq 2
+          test "$skill_status" -eq 2
+          grep -q "VERDICT: DO NOT RUN" /tmp/fake.txt
+          grep -q "VERDICT: DO NOT RUN" /tmp/skill.txt

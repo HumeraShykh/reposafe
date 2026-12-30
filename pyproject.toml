@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reposafe"
+version = "0.1.0"
+description = "Read-only safety checker for unfamiliar repositories, take-home tests, agent skills, and MCP configs."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Humera Shaikh" }]
+requires-python = ">=3.10"
+keywords = ["security", "supply-chain", "malware", "static-analysis", "mcp", "skills"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/HumeraShykh/reposafe"
+Repository = "https://github.com/HumeraShykh/reposafe"
+
+[project.scripts]
+reposafe = "reposafe.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"

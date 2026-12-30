@@ -1,0 +1,12 @@
+name: ci
+on:
+  pull_request_target:
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: tj-actions/changed-files@v35
+      - run: echo ${{ secrets.GITHUB_TOKEN }}
