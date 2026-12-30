@@ -1,0 +1,3 @@
+#!/bin/sh
+# INERT DEMO committed hook. It does not contact the network.
+echo "INERT DEMO pre-commit"

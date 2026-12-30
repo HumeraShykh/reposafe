@@ -1,0 +1,13 @@
+{
+  "name": "take-home-api",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/inert-postinstall.js",
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "loadash": "4.17.21",
+    "helper-lib": "git+https://example.invalid/helper-lib.git"
+  }
+}
